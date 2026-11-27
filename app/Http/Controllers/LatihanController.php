@@ -1,0 +1,187 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\HasilLatihan;
+use App\Models\Kosakata;
+use App\Models\Materi;
+use App\Models\Soal;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+
+class LatihanController extends Controller
+{
+    // Banyak soal dalam satu kali main
+    private const JUMLAH_SOAL = 10;
+
+    public function index()
+    {
+        if (!session('siswa_id')) {
+            return redirect('/');
+        }
+
+        $soals = $this->buatSoal();
+
+        // Disimpan agar saat selesai bisa dicek jumlah soalnya cocok
+        session(['latihan_total' => count($soals)]);
+
+        return view('latihan', ['soals' => $soals]);
+    }
+
+    // Dipanggil otomatis saat siswa menyelesaikan semua soal
+    public function selesai(Request $request)
+    {
+        if (!session('siswa_id')) {
+            return response()->json(['ok' => false], 401);
+        }
+
+        $request->validate([
+            'benar' => 'required|integer|min:0',
+            'salah' => 'required|integer|min:0',
+        ]);
+
+        $total = $request->benar + $request->salah;
+
+        if ($total <= 0 || $total !== (int) session('latihan_total')) {
+            return response()->json(['ok' => false], 422);
+        }
+
+        $persen = (int) round($request->benar / $total * 100);
+        [$badge, $emoji] = HasilLatihan::badgeUntuk($persen);
+
+        HasilLatihan::create([
+            'siswa_id' => session('siswa_id'),
+            'benar' => $request->benar,
+            'salah' => $request->salah,
+            'badge' => $badge,
+            'emoji' => $emoji,
+        ]);
+
+        session()->forget('latihan_total');
+
+        return response()->json(['ok' => true, 'badge' => $badge, 'emoji' => $emoji]);
+    }
+
+    /**
+     * Soal latihan berasal dari dua sumber yang digabung:
+     *  1. Soal otomatis dari kosakata flashcard (arti / tingkatan)
+     *  2. Soal pilihan ganda yang diketik guru
+     * Kalau keduanya ada, maksimal setengahnya diambil dari soal guru.
+     */
+    private function buatSoal(): array
+    {
+        $manual = $this->soalManual()->shuffle();
+        $otomatis = $this->soalOtomatis()->shuffle();
+
+        $jumlah = self::JUMLAH_SOAL;
+
+        $ambilManual = min($manual->count(), $otomatis->isEmpty() ? $jumlah : intdiv($jumlah, 2));
+        $ambilOtomatis = min($otomatis->count(), $jumlah - $ambilManual);
+        $ambilManual = min($manual->count(), $jumlah - $ambilOtomatis); // isi kekurangan dari soal guru
+
+        return $manual->take($ambilManual)
+            ->concat($otomatis->take($ambilOtomatis))
+            ->shuffle()
+            ->values()
+            ->all();
+    }
+
+    // Soal pilihan ganda buatan guru
+    private function soalManual(): Collection
+    {
+        return Soal::all()->map(fn ($s) => [
+            'id' => 'm' . $s->id,
+            'pertanyaan' => $s->pertanyaan,
+            'gambar' => null,
+            'opsi' => array_filter(
+                ['A' => $s->opsi_a, 'B' => $s->opsi_b, 'C' => $s->opsi_c, 'D' => $s->opsi_d],
+                fn ($teks) => $teks !== null && $teks !== ''
+            ),
+            'jawaban' => $s->jawaban,
+            'penjelasan' => $s->penjelasan,
+        ]);
+    }
+
+    /**
+     * Soal otomatis dari kosakata. Ada dua jenis:
+     *  1. Arti      : Apa arti kata "Ngandika"?              -> pilih artinya
+     *  2. Tingkatan : Kata "Budal" termasuk tingkatan apa?   -> pilih tingkatannya
+     */
+    private function soalOtomatis(): Collection
+    {
+        $semua = Kosakata::with('materi')->get();
+
+        if ($semua->count() < 4) {
+            return collect();
+        }
+
+        // Hanya tingkatan yang sudah punya kosakata
+        $materis = Materi::orderBy('urutan')->get()
+            ->filter(fn ($m) => $semua->contains('materi_id', $m->id))
+            ->values();
+
+        $huruf = ['A', 'B', 'C', 'D'];
+        $soals = collect();
+
+        foreach ($semua as $k) {
+            $istilah = str_contains(trim($k->kata_bali), ' ') ? 'kalimat' : 'kata';
+            $pakaiTingkatan = $materis->count() >= 4 && random_int(0, 1) === 1;
+
+            if ($pakaiTingkatan) {
+                $benar = $k->materi->nama;
+                $salah = $materis->pluck('nama')->reject(fn ($n) => $n === $benar)->shuffle()->take(3)->all();
+                $pertanyaan = ucfirst($istilah) . ' “' . $k->kata_bali . '” termasuk tingkatan apa?';
+                $penjelasan = '“' . $k->kata_bali . '” termasuk ' . $benar . '. Artinya “' . $k->arti_indonesia . '”.';
+            } else {
+                $benar = $k->arti_indonesia;
+
+                // Pengecoh diambil dari tingkatan yang sama dulu, supaya sejenis (kata dengan kata, kalimat dengan kalimat)
+                $pool = $semua->where('materi_id', $k->materi_id)->pluck('arti_indonesia')
+                    ->unique()->reject(fn ($a) => $a === $benar)->values();
+
+                if ($pool->count() < 3) {
+                    $pool = $semua->pluck('arti_indonesia')->unique()->reject(fn ($a) => $a === $benar)->values();
+                }
+
+                $salah = $pool->shuffle()->take(3)->all();
+                $pertanyaan = 'Apa arti ' . $istilah . ' “' . $k->kata_bali . '”?';
+                $penjelasan = '“' . $k->kata_bali . '” artinya “' . $benar . '”. Termasuk ' . $k->materi->nama . '.';
+            }
+
+            $opsi = collect(array_merge([$benar], $salah))->shuffle()->values();
+
+            if ($opsi->count() < 2) {
+                continue;
+            }
+
+            $opsiHuruf = [];
+            $jawaban = 'A';
+            foreach ($opsi as $i => $teks) {
+                $opsiHuruf[$huruf[$i]] = $teks;
+                if ($teks === $benar) {
+                    $jawaban = $huruf[$i];
+                }
+            }
+
+            $soals->push([
+                'id' => 'k' . $k->id,
+                'pertanyaan' => $pertanyaan,
+                'gambar' => $this->gambarKata($k),
+                'opsi' => $opsiHuruf,
+                'jawaban' => $jawaban,
+                'penjelasan' => $penjelasan,
+            ]);
+        }
+
+        return $soals;
+    }
+
+    // Gambar kata (kalau ada) dari public/images/kosakata/, sama dengan yang dipakai di flashcard
+    private function gambarKata(Kosakata $k): ?string
+    {
+        $file = collect(glob(public_path('images/kosakata/' . Str::slug($k->kata_bali) . '.*')))->first();
+
+        return $file ? asset('images/kosakata/' . basename($file)) : null;
+    }
+}
