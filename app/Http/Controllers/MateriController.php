@@ -13,13 +13,36 @@ class MateriController extends Controller
             return redirect('/');
         }
 
-        $materi = Materi::where('slug', $slug)->with('kosakatas')->firstOrFail();
+        $materi = Materi::where('slug', $slug)->with(['kosakatas', 'bahanAjars'])->firstOrFail();
 
-        Progres::firstOrCreate(
+        // Membuka materi = "Sedang Belajar" (status yang sudah "Selesai" tidak diturunkan)
+        $progres = Progres::firstOrCreate(
             ['siswa_id' => session('siswa_id'), 'materi_id' => $materi->id],
             ['status' => 'proses']
         );
 
+        // Materi yang hanya berisi teks penjelasan dianggap selesai begitu dibuka
+        if ($materi->kosakatas->isEmpty() && $materi->bahanAjars->isEmpty() && $progres->status !== 'selesai') {
+            $progres->update(['status' => 'selesai']);
+        }
+
         return view('materi-detail', ['materi' => $materi]);
+    }
+
+    // Dipanggil otomatis saat siswa sudah membuka semua kartu flashcard di materi ini
+    public function selesai($slug)
+    {
+        if (!session('siswa_id')) {
+            return response()->json(['ok' => false], 401);
+        }
+
+        $materi = Materi::where('slug', $slug)->firstOrFail();
+
+        Progres::updateOrCreate(
+            ['siswa_id' => session('siswa_id'), 'materi_id' => $materi->id],
+            ['status' => 'selesai']
+        );
+
+        return response()->json(['ok' => true]);
     }
 }

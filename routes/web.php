@@ -26,6 +26,7 @@ Route::get('/pengenalan', function () {
 });
 
 Route::get('/materi/{slug}', [MateriController::class, 'show']);
+Route::post('/materi/{slug}/selesai', [MateriController::class, 'selesai']);
 
 Route::get('/bahan/{bahan}', [BahanController::class, 'tampil']);
 

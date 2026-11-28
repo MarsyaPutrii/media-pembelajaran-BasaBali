@@ -92,7 +92,9 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 18px;
+            font-size: 15px;
+            font-weight: 800;
+            color: white;
             object-fit: cover;
             overflow: hidden;
         }
@@ -531,7 +533,7 @@
                 @if ($siswa->foto)
                     <img src="{{ asset('storage/' . $siswa->foto) }}" class="avatar" alt="Foto profil">
                 @else
-                    <div class="avatar">🧑‍🎓</div>
+                    <div class="avatar">{{ \App\Support\GambarHelper::inisial($siswa->nama) }}</div>
                 @endif
                 <input type="file" name="foto" accept="image/*" onchange="document.getElementById('fotoForm').submit()">
             </label>

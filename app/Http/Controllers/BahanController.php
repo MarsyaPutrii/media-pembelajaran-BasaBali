@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BahanAjar;
+use App\Models\Progres;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -19,6 +20,14 @@ class BahanController extends Controller
 
         if (!$disk->exists($bahan->path)) {
             abort(404);
+        }
+
+        // Materi yang tidak punya flashcard dianggap selesai saat siswa membuka/mengunduh filenya
+        if (session('siswa_id') && $bahan->materi && $bahan->materi->kosakatas()->doesntExist()) {
+            Progres::updateOrCreate(
+                ['siswa_id' => session('siswa_id'), 'materi_id' => $bahan->materi_id],
+                ['status' => 'selesai']
+            );
         }
 
         if ($bahan->ekstensi === 'pdf' && !$request->boolean('unduh')) {

@@ -15,16 +15,16 @@ class SoalSeeder extends Seeder
         // Ganti dengan 10 soal pretest asli. Seeder ini aman dijalankan berulang.
         $soals = [
             [
-                'Dalam Basa Alus Sor, kata "pulang" adalah ...',
+                'ring Basa Alus Sor, kruna "pulang" inggih punika ...',
                 'mantuk', 'budal', 'rauh', 'mamargi',
                 'B',
-                'Budal adalah "pulang" dalam Basa Alus Sor. Mantuk dipakai dalam Basa Alus Singgih.',
+                'Budal punika "pulang" ring Basa Alus Sor. Mantuk dipakai dalam Basa Alus Singgih.',
             ],
             [
-                'Dalam Basa Alus Madia, kata "makan" adalah ...',
+                'Ring Basa Alus Madia, kruna "makan" inggih punika...',
                 'marayunan', 'ngajeng', 'sirep', 'margi',
                 'B',
-                'Ngajeng adalah "makan" dalam Basa Alus Madia. Marayunan dipakai dalam Basa Alus Singgih.',
+                'Ngajeng punika "makan" ring Basa Alus Madia. Marayunan dipakai dalam Basa Alus Singgih.',
             ],
         ];
 

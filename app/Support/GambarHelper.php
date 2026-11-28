@@ -24,6 +24,24 @@ class GambarHelper
         return $file ? asset("images/$folder/" . basename($file)) : null;
     }
 
+    // Inisial untuk foto profil bawaan. Sebutan "I" / "Ni" di depan nama Bali dilewati,
+    // jadi "I Gede Radi Antara Putra" menjadi "GR", bukan "IG".
+    public static function inisial(string $nama): string
+    {
+        $kata = preg_split('/\s+/', trim($nama), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        if (count($kata) > 2 && in_array(mb_strtolower($kata[0]), ['i', 'ni'], true)) {
+            array_shift($kata);
+        }
+
+        $huruf = collect($kata)
+            ->take(2)
+            ->map(fn ($k) => mb_strtoupper(mb_substr($k, 0, 1)))
+            ->implode('');
+
+        return $huruf !== '' ? $huruf : '?';
+    }
+
     // ----- Audio pelafalan: public/audio/{kata}.{mp3|m4a|mp4|...} -----
 
     public static function urlAudio(string $nama): ?string
