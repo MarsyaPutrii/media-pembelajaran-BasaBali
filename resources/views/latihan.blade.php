@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>Latihan Soal - RareBali</title>
+    <title>{{ $teks['judul'] }} - RareBali</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -186,7 +186,10 @@
 
 <div class="navbar">
     <a href="/dashboard/siswa" class="brand">Rare<span>Bali</span></a>
-    <a href="/dashboard/siswa" class="back-link">Kembali</a>
+    <div style="display: flex; gap: 10px;">
+        <a href="/latihan?bahasa={{ $bahasa === 'ban' ? 'id' : 'ban' }}" class="back-link">{{ $teks['tombol_bahasa'] }}</a>
+        <a href="/dashboard/siswa" class="back-link">{{ $teks['kembali'] }}</a>
+    </div>
 </div>
 
 <div class="content">
@@ -194,9 +197,9 @@
 @if (count($soals) === 0)
     <div class="card-box result">
         <div class="badge">🌱</div>
-        <h2>Soal belum tersedia</h2>
-        <p class="skor">Latihan soal belum ditambahkan. Coba lagi nanti ya!</p>
-        <a href="/dashboard/siswa" class="btn primary">Kembali</a>
+        <h2>{{ $teks['kosong_judul'] }}</h2>
+        <p class="skor">{{ $teks['kosong_isi'] }}</p>
+        <a href="/dashboard/siswa" class="btn primary">{{ $teks['kembali'] }}</a>
     </div>
 @else
     <div id="game">
@@ -207,12 +210,12 @@
             <div class="qno" id="qno"></div>
             <div class="qtext" id="qtext"></div>
             <div class="answer-row">
-                <span class="alabel">Jawabanmu:</span>
-                <div class="slot" id="slot">Taruh jawabannya di sini</div>
+                <span class="alabel">{{ $teks['jawabanmu'] }}</span>
+                <div class="slot" id="slot">{{ $teks['taruh'] }}</div>
             </div>
         </div>
 
-        <div class="tray-label">🧩 Seret potongan jawaban ke kotak, atau ketuk potongannya lalu ketuk kotaknya</div>
+        <div class="tray-label">🧩 {{ $teks['petunjuk'] }}</div>
         <div class="tray" id="tray"></div>
 
         <div class="card-box feedback" id="feedback" hidden>
@@ -221,17 +224,17 @@
                 <div class="ftitle" id="ftitle"></div>
                 <div class="ftext" id="ftext"></div>
             </div>
-            <button class="btn primary" id="nextBtn">Lanjut</button>
+            <button class="btn primary" id="nextBtn">{{ $teks['lanjut'] }}</button>
         </div>
     </div>
 
     <div class="card-box result" id="result" hidden>
         <div class="badge" id="rBadge">🏅</div>
-        <h2 id="rNama">Selesai!</h2>
+        <h2 id="rNama">{{ $teks['selesai'] }}</h2>
         <p class="skor" id="rSkor"></p>
         <div class="btn-row">
-            <button class="btn primary" onclick="location.reload()">Main Lagi</button>
-            <a href="/dashboard/siswa" class="btn">Ke Dashboard</a>
+            <button class="btn primary" onclick="location.reload()">{{ $teks['main_lagi'] }}</button>
+            <a href="/dashboard/siswa" class="btn">{{ $teks['ke_dashboard'] }}</a>
         </div>
     </div>
 @endif
@@ -243,6 +246,7 @@
 @if (count($soals) > 0)
 <script>
     const SOALS = @json($soals);
+    const T = @json($teks);
     const PETAL = @json(asset('images/bunga_kamboja.jpeg'));
     const IMG_FLAG = @json(file_exists(public_path('images/bendera.png')) ? asset('images/bendera.png') : null);
     const IMG_CHEST = @json(file_exists(public_path('images/peti_harta_karun.png')) ? asset('images/peti_harta_karun.png') : null);
@@ -252,7 +256,7 @@
     const tray = document.getElementById('tray');
     const feedback = document.getElementById('feedback');
     const nextBtn = document.getElementById('nextBtn');
-    const praise = ['Mantap! 🌟', 'Hebat! 🎉', 'Bagus sekali! 🌸', 'Keren! ✨'];
+    const praise = T.pujian;
 
     let idx = 0, benar = 0, salah = 0, wrongNow = false, done = false;
     let selected = null, drag = null;
@@ -302,13 +306,13 @@
         document.getElementById('dot' + idx).classList.add('current');
         document.getElementById('link' + idx).classList.add('done');
 
-        document.getElementById('qno').textContent = 'Soal ' + (idx + 1) + ' dari ' + SOALS.length;
+        document.getElementById('qno').textContent = T.soal_ke.replace(':n', idx + 1).replace(':total', SOALS.length);
 
         const qimg = document.getElementById('qimg');
         if (q.gambar) { qimg.src = q.gambar; qimg.hidden = false; } else { qimg.hidden = true; }
         document.getElementById('qtext').textContent = q.pertanyaan;
 
-        slot.textContent = 'Taruh jawabannya di sini';
+        slot.textContent = T.taruh;
         slot.className = 'slot';
         feedback.hidden = true;
         tray.classList.remove('locked');
@@ -347,16 +351,16 @@
 
             if (wrongNow) {
                 document.getElementById('mascot').textContent = '🤗';
-                document.getElementById('ftitle').textContent = 'Tidak apa-apa, yuk belajar lagi!';
+                document.getElementById('ftitle').textContent = T.judul_salah;
             } else {
                 document.getElementById('mascot').textContent = '😄';
                 document.getElementById('ftitle').textContent = praise[Math.floor(Math.random() * praise.length)];
                 burst();
             }
             document.getElementById('ftext').textContent =
-                'Jawaban yang benar: ' + huruf + '. ' + q.opsi[huruf] + (q.penjelasan ? '. ' + q.penjelasan : '');
+                T.jawaban_benar + ' ' + huruf + '. ' + q.opsi[huruf] + (q.penjelasan ? '. ' + q.penjelasan : '');
 
-            nextBtn.textContent = (idx === SOALS.length - 1) ? 'Lihat Hasil' : 'Lanjut';
+            nextBtn.textContent = (idx === SOALS.length - 1) ? T.lihat_hasil : T.lanjut;
             feedback.hidden = false;
             feedback.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         } else {
@@ -365,9 +369,9 @@
                 salah++;
                 const benarPiece = tray.querySelector('[data-huruf="' + q.jawaban + '"]');
                 if (benarPiece) benarPiece.classList.add('hint');
-                toast('Belum tepat. Coba potongan yang bersinar ✨');
+                toast(T.toast_salah);
             } else {
-                toast('Coba potongan yang bersinar ✨');
+                toast(T.toast_ulang);
             }
             slot.classList.add('shake');
             setTimeout(() => slot.classList.remove('shake'), 450);
@@ -393,7 +397,7 @@
             document.getElementById('result').hidden = false;
         }, 1600);
 
-        document.getElementById('rSkor').textContent = 'Benar ' + benar + ' • Salah ' + salah;
+        document.getElementById('rSkor').textContent = T.benar + ' ' + benar + ' • ' + T.salah + ' ' + salah;
 
         fetch('/latihan/selesai', {
             method: 'POST',

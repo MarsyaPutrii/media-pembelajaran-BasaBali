@@ -22,7 +22,7 @@
             min-height: 100vh;
             background:
                 linear-gradient(135deg, rgba(255, 243, 224, 0.82) 0%, rgba(255, 216, 184, 0.82) 100%),
-                url('{{ asset('images/background.jpeg') }}') center center / cover no-repeat;
+                url('{{ asset('images/background materi.png') }}') center center / cover no-repeat;
             background-attachment: fixed;
             padding-bottom: 60px;
         }

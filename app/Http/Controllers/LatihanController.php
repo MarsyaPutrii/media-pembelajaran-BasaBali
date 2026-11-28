@@ -15,18 +15,52 @@ class LatihanController extends Controller
     // Banyak soal dalam satu kali main
     private const JUMLAH_SOAL = 10;
 
+    // Tulisan halaman latihan sesuai bahasa yang dipilih (lang/id dan lang/ban)
+    private array $teks = [];
+
+    /**
+     * Memilih bahasa latihan: 'ban' (Basa Bali, bawaan) atau 'id' (Bahasa Indonesia).
+     * Bahasa dipilih lewat tombol di halaman (?bahasa=id / ?bahasa=ban) dan diingat selama sesi.
+     */
+    private function muatTeks(): string
+    {
+        $pilihan = request('bahasa');
+
+        if (in_array($pilihan, ['id', 'ban'], true)) {
+            session(['bahasa_latihan' => $pilihan]);
+        }
+
+        $bahasa = session('bahasa_latihan', 'ban');
+
+        $dasar = require lang_path('id/latihan.php');
+        $terjemahan = ($bahasa === 'ban' && file_exists(lang_path('ban/latihan.php')))
+            ? require lang_path('ban/latihan.php')
+            : [];
+
+        // Tulisan yang belum diterjemahkan otomatis memakai Bahasa Indonesia
+        $this->teks = array_replace($dasar, $terjemahan);
+
+        return $bahasa;
+    }
+
+    private function t(string $kunci, array $ganti = []): string
+    {
+        return strtr($this->teks[$kunci] ?? $kunci, $ganti);
+    }
+
     public function index()
     {
         if (!session('siswa_id')) {
             return redirect('/');
         }
 
+        $bahasa = $this->muatTeks();
         $soals = $this->buatSoal();
 
         // Disimpan agar saat selesai bisa dicek jumlah soalnya cocok
         session(['latihan_total' => count($soals)]);
 
-        return view('latihan', ['soals' => $soals]);
+        return view('latihan', ['soals' => $soals, 'teks' => $this->teks, 'bahasa' => $bahasa]);
     }
 
     // Dipanggil otomatis saat siswa menyelesaikan semua soal
@@ -125,14 +159,14 @@ class LatihanController extends Controller
         $soals = collect();
 
         foreach ($semua as $k) {
-            $istilah = str_contains(trim($k->kata_bali), ' ') ? 'kalimat' : 'kata';
+            $istilah = $this->t(str_contains(trim($k->kata_bali), ' ') ? 'kalimat' : 'kata');
             $pakaiTingkatan = $materis->count() >= 4 && random_int(0, 1) === 1;
 
             if ($pakaiTingkatan) {
                 $benar = $k->materi->nama;
                 $salah = $materis->pluck('nama')->reject(fn ($n) => $n === $benar)->shuffle()->take(3)->all();
-                $pertanyaan = ucfirst($istilah) . ' “' . $k->kata_bali . '” termasuk tingkatan apa?';
-                $penjelasan = '“' . $k->kata_bali . '” termasuk ' . $benar . '. Artinya “' . $k->arti_indonesia . '”.';
+                $pertanyaan = $this->t('tanya_tingkatan', [':Istilah' => ucfirst($istilah), ':kata' => $k->kata_bali]);
+                $penjelasan = $this->t('jelas_tingkatan', [':kata' => $k->kata_bali, ':materi' => $benar, ':arti' => $k->arti_indonesia]);
             } else {
                 $benar = $k->arti_indonesia;
 
@@ -145,8 +179,8 @@ class LatihanController extends Controller
                 }
 
                 $salah = $pool->shuffle()->take(3)->all();
-                $pertanyaan = 'Apa arti ' . $istilah . ' “' . $k->kata_bali . '”?';
-                $penjelasan = '“' . $k->kata_bali . '” artinya “' . $benar . '”. Termasuk ' . $k->materi->nama . '.';
+                $pertanyaan = $this->t('tanya_arti', [':istilah' => $istilah, ':kata' => $k->kata_bali]);
+                $penjelasan = $this->t('jelas_arti', [':kata' => $k->kata_bali, ':arti' => $benar, ':materi' => $k->materi->nama]);
             }
 
             $opsi = collect(array_merge([$benar], $salah))->shuffle()->values();
