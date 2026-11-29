@@ -7,7 +7,7 @@
 // Tanda :kata, :arti, :materi, dst. adalah bagian yang diisi otomatis oleh sistem, jangan dihapus.
 return [
     'judul' => 'Latian',
-    'kembali' => 'Mebalik',
+    'kembali' => 'Mewali',
     'tombol_bahasa' => 'Bahasa Indonesia',
     'kosong_judul' => 'Pitakén durung wenten',
     'kosong_isi' => 'Latian pitakén durung kaisi. Coba malih binjang!',
