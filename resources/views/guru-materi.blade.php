@@ -156,6 +156,7 @@
                         <td>{{ $m->kosakatas_count }}</td>
                         <td>{{ $m->bahan_ajars_count }} file</td>
                         <td class="aksi">
+                            <a href="/materi/{{ $m->slug }}" class="btn btn-outline btn-sm">Lihat</a>
                             <a href="/guru/materi/{{ $m->id }}/edit" class="btn btn-outline btn-sm">Ubah</a>
                             <button type="button" class="btn btn-danger btn-sm"
                                     data-url="/guru/materi/{{ $m->id }}/hapus"

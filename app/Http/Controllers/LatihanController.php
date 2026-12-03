@@ -48,25 +48,35 @@ class LatihanController extends Controller
         return strtr($this->teks[$kunci] ?? $kunci, $ganti);
     }
 
-    public function index()
+    // /latihan = semua materi (dari dashboard), /latihan/{slug} = hanya satu materi (dari halaman materi)
+    public function index($slug = null)
     {
-        if (!session('siswa_id')) {
+        if (!session('siswa_id') && !session('guru_id')) {
             return redirect('/');
         }
 
+        $materi = $slug ? Materi::where('slug', $slug)->firstOrFail() : null;
+
         $bahasa = $this->muatTeks();
-        $soals = $this->buatSoal();
+        $soals = $this->buatSoal($materi);
 
         // Disimpan agar saat selesai bisa dicek jumlah soalnya cocok
-        session(['latihan_total' => count($soals)]);
+        session(['latihan_total' => count($soals), 'latihan_materi' => $materi?->id]);
 
-        return view('latihan', ['soals' => $soals, 'teks' => $this->teks, 'bahasa' => $bahasa]);
+        return view('latihan', [
+            'soals' => $soals,
+            'teks' => $this->teks,
+            'bahasa' => $bahasa,
+            'alamat' => $materi ? '/latihan/' . $materi->slug : '/latihan',
+            'kembaliKe' => $materi ? '/materi/' . $materi->slug : '/dashboard/siswa',
+            'judulMateri' => $materi ? $materi->nama : ($this->teks['semua_materi'] ?? 'Semua Materi'),
+        ]);
     }
 
     // Dipanggil otomatis saat siswa menyelesaikan semua soal
     public function selesai(Request $request)
     {
-        if (!session('siswa_id')) {
+        if (!session('siswa_id') && !session('guru_id')) {
             return response()->json(['ok' => false], 401);
         }
 
@@ -84,15 +94,19 @@ class LatihanController extends Controller
         $persen = (int) round($request->benar / $total * 100);
         [$badge, $emoji] = HasilLatihan::badgeUntuk($persen);
 
-        HasilLatihan::create([
-            'siswa_id' => session('siswa_id'),
-            'benar' => $request->benar,
-            'salah' => $request->salah,
-            'badge' => $badge,
-            'emoji' => $emoji,
+        // Pratinjau guru: hasil tidak disimpan
+        if (session('siswa_id')) {
+            HasilLatihan::create([
+                'siswa_id' => session('siswa_id'),
+                'materi_id' => session('latihan_materi'),
+                'benar' => $request->benar,
+                'salah' => $request->salah,
+                'badge' => $badge,
+                'emoji' => $emoji,
         ]);
+        }
 
-        session()->forget('latihan_total');
+        session()->forget(['latihan_total', 'latihan_materi']);
 
         return response()->json(['ok' => true, 'badge' => $badge, 'emoji' => $emoji]);
     }
@@ -103,10 +117,10 @@ class LatihanController extends Controller
      *  2. Soal pilihan ganda yang diketik guru
      * Kalau keduanya ada, maksimal setengahnya diambil dari soal guru.
      */
-    private function buatSoal(): array
+    private function buatSoal(?Materi $materi = null): array
     {
-        $manual = $this->soalManual()->shuffle();
-        $otomatis = $this->soalOtomatis()->shuffle();
+        $manual = $this->soalManual($materi)->shuffle();
+        $otomatis = $this->soalOtomatis($materi)->shuffle();
 
         $jumlah = self::JUMLAH_SOAL;
 
@@ -122,9 +136,11 @@ class LatihanController extends Controller
     }
 
     // Soal pilihan ganda buatan guru
-    private function soalManual(): Collection
+    private function soalManual(?Materi $materi = null): Collection
     {
-        return Soal::all()->map(fn ($s) => [
+        $daftar = $materi ? Soal::where('materi_id', $materi->id)->get() : Soal::all();
+
+        return $daftar->map(fn ($s) => [
             'id' => 'm' . $s->id,
             'pertanyaan' => $s->pertanyaan,
             'gambar' => null,
@@ -142,7 +158,7 @@ class LatihanController extends Controller
      *  1. Arti      : Apa arti kata "Ngandika"?              -> pilih artinya
      *  2. Tingkatan : Kata "Budal" termasuk tingkatan apa?   -> pilih tingkatannya
      */
-    private function soalOtomatis(): Collection
+    private function soalOtomatis(?Materi $materi = null): Collection
     {
         $semua = Kosakata::with('materi')->get();
 
@@ -158,9 +174,13 @@ class LatihanController extends Controller
         $huruf = ['A', 'B', 'C', 'D'];
         $soals = collect();
 
-        foreach ($semua as $k) {
+        // Dari halaman materi: hanya kata materi itu. Dari dashboard: semua kata.
+        $kandidat = $materi ? $semua->where('materi_id', $materi->id) : $semua;
+
+        foreach ($kandidat as $k) {
             $istilah = $this->t(str_contains(trim($k->kata_bali), ' ') ? 'kalimat' : 'kata');
-            $pakaiTingkatan = $materis->count() >= 4 && random_int(0, 1) === 1;
+            // Soal "termasuk tingkatan apa" hanya masuk akal kalau soalnya dari semua materi
+            $pakaiTingkatan = !$materi && $materis->count() >= 4 && random_int(0, 1) === 1;
 
             if ($pakaiTingkatan) {
                 $benar = $k->materi->nama;

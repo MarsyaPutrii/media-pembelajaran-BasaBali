@@ -81,6 +81,19 @@
         }
 
         .qcard { padding: 26px 28px; margin-bottom: 18px; text-align: center; }
+        .lang-select {
+            appearance: none; -webkit-appearance: none; cursor: pointer;
+            padding: 8px 34px 8px 16px; border: 2px solid #d4a017; border-radius: 10px; color: #c1440e;
+            font-family: inherit; font-weight: 700; font-size: 13px; outline: none;
+            background: white url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='16' height='16' fill='%23c1440e'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") no-repeat right 10px center;
+            transition: all 0.2s ease;
+        }
+        .lang-select:hover { background-color: #fff0e0; }
+
+        .scope-label {
+            text-align: center; color: #7a2c11; font-weight: 800; font-size: 17px; margin-bottom: 12px;
+        }
+
         .qimg {
             display: block;
             width: 100px;
@@ -187,10 +200,15 @@
 <div class="navbar">
     <a href="/dashboard/siswa" class="brand">Rare<span>Bali</span></a>
     <div style="display: flex; gap: 10px;">
-        <a href="/latihan?bahasa={{ $bahasa === 'ban' ? 'id' : 'ban' }}" class="back-link">{{ $teks['tombol_bahasa'] }}</a>
-        <a href="/dashboard/siswa" class="back-link">{{ $teks['kembali'] }}</a>
+        <select class="lang-select" aria-label="Bahasa" onchange="location.href='{{ $alamat }}?bahasa=' + this.value">
+            <option value="ban" {{ $bahasa === 'ban' ? 'selected' : '' }}>Basa Bali</option>
+            <option value="id" {{ $bahasa === 'id' ? 'selected' : '' }}>Bahasa Indonesia</option>
+        </select>
+        <a href="{{ $kembaliKe }}" class="back-link">{{ $teks['kembali'] }}</a>
     </div>
 </div>
+
+@include('partials.pratinjau-guru')
 
 <div class="content">
 
@@ -199,10 +217,12 @@
         <div class="badge">🌱</div>
         <h2>{{ $teks['kosong_judul'] }}</h2>
         <p class="skor">{{ $teks['kosong_isi'] }}</p>
-        <a href="/dashboard/siswa" class="btn primary">{{ $teks['kembali'] }}</a>
+        <a href="{{ $kembaliKe }}" class="btn primary">{{ $teks['kembali'] }}</a>
     </div>
 @else
     <div id="game">
+        <div class="scope-label">{{ $judulMateri }}</div>
+
         <div class="card-box path" id="path"></div>
 
         <div class="card-box qcard">

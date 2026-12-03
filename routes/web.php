@@ -19,7 +19,7 @@ Route::get('/dashboard/siswa', [SiswaDashboardController::class, 'index']);
 Route::get('/dashboard/guru', [GuruDashboardController::class, 'index']);
 
 Route::get('/pengenalan', function () {
-    if (!session('siswa_id')) {
+    if (!session('siswa_id') && !session('guru_id')) {
         return redirect('/');
     }
     return view('pengenalan', ['materis' => \App\Models\Materi::orderBy('urutan')->get()]);
@@ -30,7 +30,7 @@ Route::post('/materi/{slug}/selesai', [MateriController::class, 'selesai']);
 
 Route::get('/bahan/{bahan}', [BahanController::class, 'tampil']);
 
-Route::get('/latihan', [LatihanController::class, 'index']);
+Route::get('/latihan/{slug?}', [LatihanController::class, 'index']);
 Route::post('/latihan/selesai', [LatihanController::class, 'selesai']);
 
 // Halaman pengelolaan guru
@@ -46,6 +46,10 @@ Route::prefix('guru')->group(function () {
     Route::get('/soal', [GuruSoalController::class, 'index']);
     Route::post('/soal', [GuruSoalController::class, 'store']);
     Route::post('/soal/pilihan-ganda', [GuruSoalController::class, 'storeSoal']);
+    Route::get('/soal/pilihan-ganda/{soal}/edit', [GuruSoalController::class, 'editSoal']);
+    Route::post('/soal/pilihan-ganda/{soal}', [GuruSoalController::class, 'updateSoal']);
+    Route::get('/kata/{kosakata}/edit', [GuruSoalController::class, 'editKata']);
+    Route::post('/kata/{kosakata}', [GuruSoalController::class, 'updateKata']);
     Route::post('/soal/pilihan-ganda/{soal}/hapus', [GuruSoalController::class, 'destroySoal']);
     Route::post('/soal/{kosakata}/hapus', [GuruSoalController::class, 'destroy']);
 

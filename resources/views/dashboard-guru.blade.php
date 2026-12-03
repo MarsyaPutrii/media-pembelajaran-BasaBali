@@ -82,7 +82,7 @@
         <div>
             <div class="value">{{ $rataRata ?? '-' }}</div>
             <div class="label">Rata-rata Nilai</div>
-            <div class="sub">{{ $jumlahSudahLatihan }} dari {{ $totalSiswa }} siswa sudah latihan</div>
+            <div class="sub">{{ $jumlahSudahLatihan }} dari {{ $totalSiswa }} siswa sudah latihan semua materi</div>
         </div>
     </div>
 
@@ -116,6 +116,14 @@
         <p>Pantau hasil latihan seluruh siswa, terhitung otomatis.</p>
     </a>
 
+    <a href="/dashboard/siswa" class="menu-card">
+        @if ($src = $ikon('menu-siswa'))
+            <img src="{{ $src }}" class="menu-img" alt="">
+        @endif
+        <h3>Tampilan Siswa</h3>
+        <p>Lihat dashboard, materi, dan latihan seperti yang dilihat siswa, tanpa mencatat progres.</p>
+    </a>
+
 </div>
 
 <div class="box">
@@ -129,6 +137,7 @@
             <thead>
                 <tr>
                     <th>Nama Siswa</th>
+                    <th>Latihan</th>
                     <th>Badge</th>
                     <th>Benar</th>
                     <th>Salah</th>
@@ -140,6 +149,7 @@
                 @forelse ($terbaru as $h)
                     <tr>
                         <td>{{ $h->siswa->nama ?? '-' }}</td>
+                        <td>{{ $h->materi->nama ?? 'Semua Materi' }}</td>
                         <td>{{ $h->badge }}</td>
                         <td>{{ $h->benar }}</td>
                         <td>{{ $h->salah }}</td>
@@ -147,7 +157,7 @@
                         <td class="muted">{{ $h->created_at->timezone('Asia/Makassar')->format('d/m/Y H:i') }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="muted">Belum ada siswa yang mengerjakan latihan.</td></tr>
+                    <tr><td colspan="7" class="muted">Belum ada siswa yang mengerjakan latihan.</td></tr>
                 @endforelse
             </tbody>
         </table>

@@ -123,6 +123,7 @@
         }
 
         .reading-card p {
+            text-indent: 2em; /* baris pertama tiap paragraf menjorok */
             color: #5c341f;
             font-size: 14.5px;
             line-height: 1.75;
@@ -222,6 +223,8 @@
     <a href="/dashboard/siswa" class="back-link">Kembali</a>
 </div>
 
+@include('partials.pratinjau-guru')
+
 <div class="content">
 
     <div class="header-card">
@@ -233,7 +236,7 @@
     </div>
 
     <div class="reading-card">
-        <h2> Apa itu Anggah-Ungguhing Basa Bali?</h2>
+        <h2>🌺 Apa itu Anggah-Ungguhing Basa Bali?</h2>
 
         <p>
             Anggah-ungguhing basa Bali adalah sistem tingkatan bahasa yang merupakan salah satu keunikan Bahasa Bali.
@@ -278,7 +281,7 @@
         </div>
     </div>
 
-    <a href="/dashboard/siswa" class="continue-btn">Yuk, mulai belajar!</a>
+    <a href="/dashboard/siswa" class="continue-btn">Yuk, mulai belajar! 🌸</a>
 
 </div>
 

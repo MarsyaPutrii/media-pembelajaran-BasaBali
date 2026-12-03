@@ -8,6 +8,7 @@ class HasilLatihan extends Model
 {
     protected $fillable = [
         'siswa_id',
+        'materi_id',
         'benar',
         'salah',
         'badge',
@@ -17,6 +18,12 @@ class HasilLatihan extends Model
     public function siswa()
     {
         return $this->belongsTo(Siswa::class);
+    }
+
+    // Kosong = latihan semua materi
+    public function materi()
+    {
+        return $this->belongsTo(Materi::class);
     }
 
     // Nilai = persentase jawaban benar (0 - 100)

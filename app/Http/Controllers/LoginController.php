@@ -30,6 +30,7 @@ class LoginController extends Controller
         $siswa = Siswa::where('nama', $username)->first();
 
         if ($siswa && $siswa->nis === $password) {
+            session()->forget(['guru_id', 'guru_nama']);
             session([
                 'role' => 'siswa',
                 'siswa_id' => $siswa->id,
@@ -43,6 +44,7 @@ class LoginController extends Controller
         $guru = Guru::where('nama', $username)->first();
 
         if ($guru && Hash::check($password, $guru->password)) {
+            session()->forget(['siswa_id', 'siswa_nama']);
             session([
                 'role' => 'guru',
                 'guru_id' => $guru->id,

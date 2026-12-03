@@ -14,7 +14,7 @@ return [
     'soal_ke' => 'Pitakén :n saking :total',
     'jawabanmu' => 'Pasaut:',
     'taruh' => 'Genahang pasaurnyané iriki',
-    'petunjuk' => 'Sered potongan pasaur ka kotak, utawi pencet potongane lan salanturnyane pencet kotake',
+    'petunjuk' => 'Seret potongan pasaur ka kotak, utawi pencet potongane lan salanturnyane pencet kotake',
     'lanjut' => 'ngelanturang',
     'lihat_hasil' => 'Cingak asil',
     'pujian' => ['Becik pisan! 🌟', 'Luung pisan! 🎉', 'Patut pisan! 🌸', 'keren! ✨'],

@@ -25,7 +25,7 @@ class GuruDashboardController extends Controller
         }
 
         // Hasil latihan terakhir milik masing-masing siswa
-        $terakhirPerSiswa = HasilLatihan::orderByDesc('id')->get()->unique('siswa_id');
+        $terakhirPerSiswa = HasilLatihan::whereNull('materi_id')->orderByDesc('id')->get()->unique('siswa_id');
 
         $rataRata = $terakhirPerSiswa->isEmpty()
             ? null
@@ -38,7 +38,7 @@ class GuruDashboardController extends Controller
             'totalSoal' => Kosakata::count() + Soal::count(),
             'rataRata' => $rataRata,
             'jumlahSudahLatihan' => $terakhirPerSiswa->count(),
-            'terbaru' => HasilLatihan::with('siswa')->orderByDesc('id')->limit(5)->get(),
+            'terbaru' => HasilLatihan::with(['siswa', 'materi'])->orderByDesc('id')->limit(5)->get(),
         ]);
     }
 }

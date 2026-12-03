@@ -140,6 +140,7 @@
         }
 
         .penjelasan-card p {
+            text-indent: 2em; /* baris pertama tiap paragraf menjorok */
             color: #5c341f;
             font-size: 14.5px;
             line-height: 1.75;
@@ -283,6 +284,12 @@
             font-size: 18px;
         }
 
+        .flashcard-back .tap-hint-back {
+            margin-top: 14px;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
         .flashcard-front .tap-hint {
             margin-top: 10px;
             font-size: 11px;
@@ -330,6 +337,8 @@
     <a href="/dashboard/siswa" class="brand">Rare<span>Bali</span></a>
     <a href="/dashboard/siswa" class="back-link">Kembali</a>
 </div>
+
+@include('partials.pratinjau-guru')
 
 <div class="content">
 
@@ -410,6 +419,7 @@
                             <div class="contoh">"{{ $kosakata->contoh_kalimat }}"</div>
                             <div class="contoh-terjemahan">{{ $kosakata->contoh_terjemahan }}</div>
                         @endif
+                        <div class="tap-hint-back">Ketuk untuk kembali</div>
                     </div>
                 </div>
             </div>
@@ -417,7 +427,9 @@
     </div>
     @endif
 
-    <a href="/latihan" class="latihan-cta">🧩 Latihan Soal</a>
+    @if ($materi->kosakatas->count() > 0 || $materi->soals->count() > 0)
+        <a href="/latihan/{{ $materi->slug }}" class="latihan-cta">🧩 Latihan Soal</a>
+    @endif
 
 </div>
 

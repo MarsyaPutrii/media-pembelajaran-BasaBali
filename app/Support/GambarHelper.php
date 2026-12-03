@@ -42,6 +42,27 @@ class GambarHelper
         return $huruf !== '' ? $huruf : '?';
     }
 
+    // Kalau tulisan kata diubah, gambar dan audionya (yang bernama sesuai kata) ikut dipindah.
+    // $salin = true dipakai kalau kata lain masih memakai nama lama.
+    public static function pindahkanKata(string $lama, string $baru, bool $salin = false): void
+    {
+        if ($lama === '' || $baru === '') {
+            return;
+        }
+
+        foreach ([public_path('images/kosakata'), public_path('audio')] as $folder) {
+            // Jangan menimpa berkas yang sudah ada untuk nama baru
+            if (!empty(glob("$folder/$baru.*"))) {
+                continue;
+            }
+
+            foreach (glob("$folder/$lama.*") ?: [] as $file) {
+                $tujuan = "$folder/$baru." . pathinfo($file, PATHINFO_EXTENSION);
+                $salin ? File::copy($file, $tujuan) : File::move($file, $tujuan);
+            }
+        }
+    }
+
     // ----- Audio pelafalan: public/audio/{kata}.{mp3|m4a|mp4|...} -----
 
     public static function urlAudio(string $nama): ?string

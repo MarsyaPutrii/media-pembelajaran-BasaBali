@@ -524,9 +524,12 @@
     <div class="user-area">
         <div class="user-info">
             <div class="name">{{ $siswa->nama }}</div>
-            <div class="role">Siswa</div>
+            <div class="role">{{ ($pratinjau ?? false) ? 'Pratinjau Siswa' : 'Siswa' }}</div>
         </div>
 
+        @if ($pratinjau ?? false)
+            <div class="avatar">{{ \App\Support\GambarHelper::inisial($siswa->nama) }}</div>
+        @else
         <form action="/profile/foto" method="POST" enctype="multipart/form-data" id="fotoForm">
             @csrf
             <label class="avatar-label">
@@ -538,6 +541,7 @@
                 <input type="file" name="foto" accept="image/*" onchange="document.getElementById('fotoForm').submit()">
             </label>
         </form>
+        @endif
 
         <button class="menu-trigger" onclick="document.getElementById('logoutModal').classList.add('open')" title="Menu">⋮</button>
     </div>
@@ -554,6 +558,8 @@
         </div>
     </div>
 </div>
+
+@include('partials.pratinjau-guru')
 
 <div class="content">
 
@@ -624,6 +630,7 @@
                 <div class="hasil-box">
                     <div class="hasil-emoji">{{ $hasil->emoji }}</div>
                     <div class="hasil-badge">{{ $hasil->badge }}</div>
+                    <div class="hasil-skor">{{ $hasil->materi->nama ?? 'Semua Materi' }}</div>
                     <div class="hasil-skor">Benar {{ $hasil->benar }} &bull; Salah {{ $hasil->salah }}</div>
                 </div>
             @else
